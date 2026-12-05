@@ -96,7 +96,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          mvn -B sonar:sonar \
+          # fix 2026: "sonar:sonar" stopped resolving ("No plugin found for prefix 'sonar'") - the plugin by its
+          # full coordinates and a fixed version
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             -Dsonar.organization=dmitryderkach \
             -Dsonar.projectKey=DmitryDerkach_employee-manager \
             -Dsonar.host.url=https://sonarcloud.io       
