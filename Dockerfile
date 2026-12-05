@@ -1,5 +1,7 @@
 # 1. Берем за основу готовый образ Linux с Java 8 и Tomcat 9
-FROM tomcat:9.0-jdk8-openjdk
+# fix 2026: tomcat:9.0-jdk8-openjdk is built on the "openjdk" image, which is no longer updated (no security
+# fixes since 2022); the same Tomcat 9 + Java 8 on Eclipse Temurin is maintained
+FROM tomcat:9.0-jdk8-temurin
 
 # --- ВСТАВКА НАЧАЛО ---
 # Обновляем списки пакетов и устанавливаем curl для healthcheck'а

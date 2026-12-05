@@ -1,11 +1,14 @@
+# 2026: actions updated to current releases (checkout v7, setup-java v6.1.0, upload v7, download v8, docker v4/v7,
+# ZAP v0.15.0, gh-pages v4.1.0, allure-report v1.15)
 name: Java CI with Maven & Docker
 
 # КОГДА запускать этот "Листочек с заданиями"?
 on:
   push:
-    branches: [ "master", "master", "pipe-check"]
+    # fix 2026: "master" was listed twice
+    branches: [ "master", "pipe-check" ]
   pull_request:
-    branches: [ "master", "master", "pipe-check"]
+    branches: [ "master", "pipe-check" ]
   workflow_dispatch:
 
 # --- ВСТАВКА НАЧАЛО ---
@@ -25,13 +28,13 @@ jobs:
     steps:
       # 1. Скачиваем твой код на машину Runner'а
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       # 2. Устанавливаем Java 8 (как у тебя локально)
       - name: Set up JDK 8
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v6.1.0
         with:
           java-version: '8'
           distribution: 'temurin'
@@ -59,6 +62,8 @@ jobs:
 
       # 5. Запуск окружения (Run) - ЭТАП "СЕЙФ"
       # Docker берет WAR файл, копирует его в контейнер и запускает Tomcat.
+      # fix 2026: docker-compose.yml has "build: ." again - this step builds the image from the WAR above
+      # (before, it pulled the previous release from Docker Hub and the tests checked that, not this commit)
       - name: Start Docker Environment
         run: docker compose up -d --build --wait
 
@@ -69,7 +74,7 @@ jobs:
 
       # --- НАЧАЛО БЛОКА БЕЗОПАСНОСТИ OWASP ZAP ---
       - name: Run OWASP ZAP Security Scan
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: 'http://localhost:8080/' # Атакуем наше запущенное приложение
           # Мы ставим fail_action в false. У ZAP очень строгие правила.
@@ -79,7 +84,7 @@ jobs:
 
       # --- ВСТАВКА НАЧАЛО: Переключаем Java для Сонара ---
       - name: Set up JDK 17 for Sonar
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.1.0
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -105,16 +110,18 @@ jobs:
 
       # 9. Генерируем отчет и загружаем его в "историю" пайплайна
       - name: Load test report history
-        uses: actions/checkout@v3
-        if: always()
+        uses: actions/checkout@v7
+        # 2026: the report is published only for pushes (a pull request must not overwrite the public report)
+        if: always() && github.event_name == 'push'
         continue-on-error: true
         with:
           ref: gh-pages
           path: gh-pages
 
       - name: Build Allure Report
-        uses: simple-elf/allure-report-action@master
-        if: always()
+        # fix 2026: @master -> a fixed release (a moving branch can change the pipeline without a commit here)
+        uses: simple-elf/allure-report-action@v1.15
+        if: always() && github.event_name == 'push'
         with:
           # Где искать результаты тестов (JSON)
           allure_results: aqa-framework/target/allure-results
@@ -125,8 +132,8 @@ jobs:
 
       # 10. Публикуем отчет на GitHub Pages
       - name: Publish Allure Report
-        uses: peaceiris/actions-gh-pages@v3
-        if: always()
+        uses: peaceiris/actions-gh-pages@v4.1.0
+        if: always() && github.event_name == 'push'
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
@@ -136,7 +143,7 @@ jobs:
 
       # СОХРАНЯЕМ WAR-ФАЙЛ КАК АРТЕФАКТ
       - name: Upload WAR artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: employee-app-war # Название нашей "посылки"
           path: backend-app/target/employee-app.war # Что именно кладем в посылку
@@ -147,31 +154,34 @@ jobs:
   # НАША НОВАЯ ДЖОБА ДЛЯ ДОКЕРА
   build-and-push-docker:
     needs: build-and-test # ⚠️ МАГИЯ ЗДЕСЬ! Ждем, пока первая джоба успешно завершится. Если тесты упадут - эта джоба отменится!
+    # fix 2026: only after a push to master. Before, every push to pipe-check and every pull request
+    # overwrote ...:latest on Docker Hub with not-yet-merged code.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
 
     steps:
       # 1. Скачиваем Dockerfile из репозитория
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Скачиваем "посылку" с WAR-файлом от первой джобы!
       # Нам больше не нужны Java и Maven в этой виртуалке!
       - name: Download WAR artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: employee-app-war # Имя посылки должно совпадать
           path: backend-app/target/ # Кладем туда, где его будет искать Dockerfile
 
       # 3. Логинимся в Docker Hub
       - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # 4. Собираем и пушим образ
       - name: Build and push Docker image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           push: true

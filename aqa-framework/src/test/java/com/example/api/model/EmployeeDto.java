@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/* Описание (2026): Сотрудник со стороны тестов: тесты не зависят от классов приложения и видят только JSON
+ * API (принцип «чёрного ящика»). */
 @Data // Генерирует геттеры, сеттеры, toString, equals
 @Builder // Позволяет создавать объекты через .builder().build()
 @NoArgsConstructor // Пустой конструктор (нужен для Jackson)

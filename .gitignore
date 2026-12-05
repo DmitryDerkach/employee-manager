@@ -52,3 +52,6 @@ target/
 
 ### AspectJ Crash Dumps (Мусор от ошибок) ###
 ajcore*.txt
+### 2026: the whole IDE folder (its files were tracked: misc.xml, vcs.xml, encodings.xml, codeStyles)
+.idea/
+.playwright-mcp/

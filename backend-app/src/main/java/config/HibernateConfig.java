@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import javax.sql.DataSource;
 import java.util.Properties;
 
+/* Описание (2026): «склад» приложения — DataSource (адрес, логин и пароль из переменных JDBC_URL /
+ * JDBC_USER / JDBC_PASSWORD), SessionFactory Hibernate и менеджер транзакций; сканирует пакеты dao и service. */
 // @Configuration — говорит Спрингу: "В этом классе лежат настройки бинов"
 @Configuration
 // @EnableTransactionManagement — разрешает Спрингу управлять транзакциями (откатывать изменения при ошибках)
@@ -21,24 +23,8 @@ public class HibernateConfig {
 
     // 1. Bean DataSource (Источник данных)
     // Это настройки подключения: куда стучаться, какой логин/пароль.
-//    @Bean
-//    public DataSource dataSource() {
-//        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-//
-//        // Драйвер для PostgreSQL (тот самый, что мы качали в pom.xml)
-//        dataSource.setDriverClassName("org.postgresql.Driver");
-//
-//        // Адрес базы.
-//        // localhost:5432 — твой комп и порт.
-//        // /postgres — имя базы данных по умолчанию (мы пока используем её).
-//        dataSource.setUrl("jdbc:postgresql://localhost:5432/postgres");
-//
-//        // ТВОЙ ЛОГИН И ПАРОЛЬ ОТ POSTGRES
-//        dataSource.setUsername("postgres"); // Стандартный логин
-//        dataSource.setPassword("1111");     // <--- ПРОВЕРЬ ПАРОЛЬ! (1234 или root)
-//
-//        return dataSource;
-//    }
+    // 2026: the first version with a hard-coded local login/password (commented out) removed - it is in the
+    // history; the method below takes everything from the environment (docker-compose.yml sets it)
 
     @Bean
     public DataSource dataSource() {
@@ -77,7 +63,8 @@ public class HibernateConfig {
         if (dbPassword != null) {
             dataSource.setPassword(dbPassword);
         } else {
-            dataSource.setPassword("1111"); // Твой локальный пароль
+            // fix 2026: was the personal local password; for a local run without Docker set JDBC_PASSWORD
+            dataSource.setPassword("postgres");
         }
 
         return dataSource;

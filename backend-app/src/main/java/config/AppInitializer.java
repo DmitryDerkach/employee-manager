@@ -2,6 +2,8 @@ package config; // или com.example.config
 
 import org.springframework.web.servlet.support.AbstractAnnotationConfigDispatcherServletInitializer;
 
+/* Описание (2026): Точка входа веб-приложения вместо web.xml: Tomcat находит этот класс, поднимает «склад»
+ * (HibernateConfig) и DispatcherServlet с WebConfig на адресе /. */
 public class AppInitializer extends AbstractAnnotationConfigDispatcherServletInitializer {
 
     // 1. Метод, указывающий на конфигурацию "Склада" (Бэкенд: БД, Сервисы, DAO)

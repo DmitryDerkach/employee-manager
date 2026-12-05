@@ -15,6 +15,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/* Описание (2026): Веб-часть Spring MVC (@EnableWebMvc): контроллеры из пакета controller, раздача статики
+ * Tomcat'ом (index.html, about.html) и Swagger UI (springdoc без Spring Boot — бины настроек объявлены вручную). */
 @Configuration
 @EnableWebMvc // <--- Включает "Глобус" (поддержку контроллеров, JSON и т.д.)
 @ComponentScan("controller") // <--- Говорим искать Контроллеры в папке controller

@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/* Описание (2026): Доступ к таблице employees через Hibernate Session и HQL. */
 // @Repository — говорит Спрингу: "Это класс для работы с БД. Создай его бин".
 @Repository
 // @Transactional — говорит: "Все методы этого класса должны выполняться в транзакции".
@@ -36,7 +37,18 @@ public class EmployeeDaoImpl implements EmployeeDao {
     public List<Employee> findAll() {
         // Здесь используется HQL (Hibernate Query Language)
         // Мы пишем не "SELECT * FROM employees", а "FROM Employee" (имя Класса, а не таблицы!)
-        return getCurrentSession().createQuery("from Employee").list();
+        // fix 2026: "order by id" - without it PostgreSQL returns the rows in any order, and the UI test
+        // "the new employee is the last row" passed only by luck
+        return getCurrentSession().createQuery("from Employee order by id").list();
+    }
+
+    // 2026: HQL with a parameter (never concatenate user input into a query)
+    @Override
+    public Employee findByEmail(String email) {
+        return getCurrentSession()
+                .createQuery("from Employee where email = :email", Employee.class)
+                .setParameter("email", email)
+                .uniqueResult();
     }
 
     // Вспомогательный метод, чтобы код был чище

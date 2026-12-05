@@ -1,0 +1,18 @@
+// 2026: GitHub Codespaces / Dev Containers - run the project and all its tests in the browser.
+// The codespace has JDK 17, Docker (for PostgreSQL + Tomcat) and Chromium (for the UI tests). On every start it runs
+// ./run.sh: the WAR is built, the containers start and the API answers are printed. Port 8080 (the application)
+// is forwarded - open it from the "Ports" tab. Then: ./run.sh test, ./run.sh api, ./run.sh ui, ./run.sh stop.
+{
+  "name": "Employee Manager (JDK 17 + Docker + Chromium)",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Employee Manager" } },
+  "postStartCommand": "./run.sh",
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] },
+    "vscode": { "extensions": ["vscjava.vscode-java-pack"] }
+  }
+}

@@ -9,6 +9,8 @@ import org.testng.annotations.Test;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.hamcrest.Matchers.equalTo;
 
+/* Описание (2026): Учебный тест WireMock: поддельный внешний сервис на порту 8089 отвечает заданным JSON —
+ * так тестируют интеграции без настоящего партнёра. */
 public class WireMockLearningTest {
 
     // Создаем объект сервера WireMock (он будет висеть на порту 8089)

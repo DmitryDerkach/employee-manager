@@ -122,6 +122,15 @@
         }
     }
 
+    // fix 2026: stored XSS. The values went into innerHTML as they were, so an employee named
+    // <img src=x onerror=alert(1)> ran a script in the browser of everybody who opened this page.
+    // Every value is escaped now: "<" becomes "&lt;" and is shown as text.
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     // 2. Функция отрисовки таблицы
     function renderTable(data) {
         let tableBody = document.getElementById('employee-table-body');
@@ -130,11 +139,11 @@
         data.forEach(e => {
             let row = `
                 <tr>
-                    <td class="ps-4 fw-bold text-secondary">#${e.id}</td>
-                    <td><div class="fw-bold text-dark">${e.firstName} ${e.lastName}</div></td>
-                    <td class="text-muted">${e.email}</td>
-                    <td><span class="badge bg-info text-dark">${e.department}</span></td>
-                    <td class="text-end pe-4 fw-bold">$${e.salary}</td>
+                    <td class="ps-4 fw-bold text-secondary">#${escapeHtml(e.id)}</td>
+                    <td><div class="fw-bold text-dark">${escapeHtml(e.firstName)} ${escapeHtml(e.lastName)}</div></td>
+                    <td class="text-muted">${escapeHtml(e.email)}</td>
+                    <td><span class="badge bg-info text-dark">${escapeHtml(e.department)}</span></td>
+                    <td class="text-end pe-4 fw-bold">$${escapeHtml(e.salary)}</td>
                 </tr>
             `;
             tableBody.innerHTML += row;
@@ -179,7 +188,14 @@
                 // 3. Обновляем таблицу (чтобы увидеть нового сотрудника)
                 loadEmployees();
             } else {
-                alert('Ошибка сервера! Статус: ' + response.status);
+                // 2026: the server explains 400 / 409 in JSON {"message": "..."} - show it to the user
+                let message = '';
+                try {
+                    message = (await response.json()).message || '';
+                } catch (ignored) {
+                    // not JSON (e.g. an HTML error page of Tomcat)
+                }
+                alert('Ошибка сервера! Статус: ' + response.status + (message ? '\n' + message : ''));
             }
         } catch (error) {
             alert('Ошибка сети!');

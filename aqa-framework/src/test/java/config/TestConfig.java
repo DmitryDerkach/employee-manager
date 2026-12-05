@@ -1,5 +1,7 @@
 package config;
 
+/* Описание (2026): Адрес тестируемого приложения: -Dbase.url=... из Maven или http://localhost:8080 по
+ * умолчанию. */
 public class TestConfig {
 
     // ЭТО НАШ ПЕРЕКЛЮЧАТЕЛЬ

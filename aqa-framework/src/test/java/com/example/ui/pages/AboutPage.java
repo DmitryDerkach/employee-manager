@@ -5,6 +5,7 @@ import com.codeborne.selenide.SelenideElement;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Selenide.$;
 
+/* Описание (2026): Page Object страницы «О проекте». */
 public class AboutPage {
 
     // И тут тоже есть меню! Мы не дублируем код кликов.

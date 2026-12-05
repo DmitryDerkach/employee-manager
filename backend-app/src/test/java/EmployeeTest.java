@@ -3,6 +3,8 @@ package model; // ⚠️ Должно совпадать с первой стр�
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/* Описание (2026): Первый модульный тест проекта (подключён ради покрытия в SonarCloud): геттеры и сеттеры
+ * Employee. */
 public class EmployeeTest {
 
     @Test

@@ -12,6 +12,8 @@ import java.util.List;
 
 import static io.restassured.RestAssured.given;
 
+/* Описание (2026): API-тесты (TestNG + REST Assured) на запущенном приложении: создание, чтение и — с 2026
+ * года — коды ошибок 400 / 404 / 409. */
 public class EmployeeApiTest {
 
     @BeforeClass
@@ -42,7 +44,11 @@ public class EmployeeApiTest {
                 .when() // "Когда":
                 .post("/employees")            // Делаю POST на этот путь
                 .then() // "Тогда":
-                .statusCode(200);              // Ожидаю статус 200 OK
+                // fix 2026: the API answers 201 Created with the saved employee (it was 200 with an empty body)
+                .statusCode(201)
+                .header("Location", org.hamcrest.Matchers.startsWith("/employees/"))
+                .body("id", org.hamcrest.Matchers.notNullValue())
+                .body("email", org.hamcrest.Matchers.equalTo(uniqueEmail));
 
         // --- 3. Проверка (Assert) - Проверяем через GET ---
         // Так как POST не вернул нам созданный объект, мы запрашиваем список всех
@@ -81,6 +87,79 @@ public class EmployeeApiTest {
                 .post("/employees")
                 .then()
                 .log().all() // Эта команда выведет ответ сервера в консоль (чтобы мы увидели ошибку)
-                .statusCode(500); // Ожидаем ошибку сервера (Internal Server Error)
+                // fix 2026: expected 500 (Internal Server Error) - the test pinned a bug: the request failed deep
+                // in the database. A missing field is the client's mistake -> 400 with an explanation.
+                .statusCode(400)
+                .body("message", org.hamcrest.Matchers.equalTo("email is required"));
+    }
+
+    // ---------------------------------------------------------------- 2026: more negative and edge cases
+
+    private static String uniqueEmail(String prefix) {
+        return prefix + "_" + System.nanoTime() + "@example.com";
+    }
+
+    private static EmployeeDto employee(String email) {
+        return EmployeeDto.builder().firstName("Auto").lastName("Tester").department("QA").salary(1500.0)
+                .email(email).build();
+    }
+
+    @Test
+    public void testCanGetEmployeeById() {
+        String email = uniqueEmail("by_id");
+        Integer id = given().contentType(ContentType.JSON).body(employee(email))
+                .when().post("/employees")
+                .then().statusCode(201)
+                .extract().path("id");
+
+        EmployeeDto found = given().when().get("/employees/" + id)
+                .then().statusCode(200)
+                .extract().as(EmployeeDto.class);
+        Assert.assertEquals(found.getEmail(), email);
+        Assert.assertEquals(found.getId(), Long.valueOf(id));
+    }
+
+    @Test
+    public void testUnknownIdIsNotFound() {
+        // was 200 with an empty body
+        given().when().get("/employees/999999999")
+                .then().statusCode(404)
+                .body("status", org.hamcrest.Matchers.equalTo(404))
+                .body("message", org.hamcrest.Matchers.equalTo("Employee with id 999999999 not found"));
+    }
+
+    @Test
+    public void testRepeatedEmailIsAConflict() {
+        // was 500 from the unique constraint of the table
+        String email = uniqueEmail("dup");
+        given().contentType(ContentType.JSON).body(employee(email)).when().post("/employees")
+                .then().statusCode(201);
+        given().contentType(ContentType.JSON).body(employee(email)).when().post("/employees")
+                .then().statusCode(409)
+                .body("message", org.hamcrest.Matchers.containsString(email));
+    }
+
+    @Test
+    public void testNegativeSalaryIsRejected() {
+        // was saved
+        EmployeeDto negative = employee(uniqueEmail("neg"));
+        negative.setSalary(-100.0);
+        given().contentType(ContentType.JSON).body(negative).when().post("/employees")
+                .then().statusCode(400)
+                .body("message", org.hamcrest.Matchers.equalTo("salary must not be negative"));
+    }
+
+    @Test
+    public void testInvalidEmailIsRejected() {
+        given().contentType(ContentType.JSON).body(employee("not-an-email")).when().post("/employees")
+                .then().statusCode(400)
+                .body("message", org.hamcrest.Matchers.startsWith("email is not valid"));
+    }
+
+    @Test
+    public void testBrokenJsonIsABadRequest() {
+        given().contentType(ContentType.JSON).body("{\"firstName\": \"A\", \"salary\": \"abc\"}")
+                .when().post("/employees")
+                .then().statusCode(400);
     }
 }

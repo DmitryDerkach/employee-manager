@@ -6,6 +6,8 @@ import service.EmployeeService;
 
 import java.util.List;
 
+/* Описание (2026): Первый запуск проекта (этап 1 плана): Spring-контекст без веба — сохранить сотрудника
+ * через сервис и вывести всех. Пишет в настоящую базу; сам сервер приложения — AppInitializer (WAR в Tomcat). */
 public class App {
     public static void main(String[] args) {
         System.out.println("----- STARTING APPLICATION -----");

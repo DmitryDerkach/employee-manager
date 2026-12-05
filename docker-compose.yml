@@ -1,19 +1,25 @@
-version: '3.8'
+# 2026: "version:" removed (obsolete in Docker Compose v2, it only printed a warning)
 
 services:
   # 1. Наше приложение
   app:
-    #build: .                # <-- БОЛЬШЕ НЕ СОБИРАЕМ ЛОКАЛЬНО
+    # fix 2026: "build: ." was commented out ("we use the image from Docker Hub"), so in CI
+    # "docker compose up --build" did not build anything: it pulled ...:latest from Docker Hub, and the
+    # E2E tests and the ZAP scan checked the PREVIOUS release, not the code of the commit. Now the image is
+    # built from backend-app/target/employee-app.war (mvn package first) and tagged with the Docker Hub name -
+    # the job build-and-push-docker publishes it after the tests passed.
+    build: .
     image: dmitryderkach/employee-manager-app:latest
     ports:
-      - "8080:8080"          # Пробрасываем порт наружу
+      - "${APP_PORT:-8080}:8080"          # Пробрасываем порт наружу (2026: APP_PORT=8090 ./run.sh - другой порт)
     depends_on:
-      - db                   # Ждем, пока запустится база
+      db:
+        condition: service_healthy        # 2026: wait for a ready database, not just a started container
     environment:
       - JDBC_URL=jdbc:postgresql://db:5432/employee_db  # <-- СМОТРИ СЮДА
       - JDBC_USER=postgres
-      - JDBC_PASSWORD=1111   # Твой пароль от БД (проверь, какой у тебя!)
-    # --- НАЧАЛО ВСТАВКИ ---
+      # fix 2026: was the personal local password written here; now one variable for both services
+      - JDBC_PASSWORD=${DB_PASSWORD:-postgres}
     # Инструкция для Докера: как проверить, что приложение живо
     healthcheck:
       # Команда: Пытаемся скачать главную страницу. Если успех (200 OK) - мы живы.
@@ -22,7 +28,6 @@ services:
       timeout: 5s     # Сколько ждать ответа
       retries: 15     # Сколько раз попробовать перед тем как сдаться (итого макс 75 сек)
       start_period: 10s # Дать 10 сек на старт Java-машины перед первой проверкой
-    # --- КОНЕЦ ВСТАВКИ ---
 
   # 2. База данных (в отдельном контейнере)
   db:
@@ -30,6 +35,12 @@ services:
     environment:
       POSTGRES_DB: employee_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 1111 # Твой пароль
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "5432:5432"          # Чтобы ты мог подключаться через DBeaver с компа
+      - "${DB_PORT:-5432}:5432"          # Чтобы ты мог подключаться через DBeaver с компа
+    # 2026: the app waits for this (depends_on: service_healthy)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d employee_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -7,6 +7,8 @@ import javax.persistence.Id;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 
+/* Описание (2026): Сущность «сотрудник» (таблица employees): имя, фамилия, email (обязательный и уникальный),
+ * отдел, зарплата. Её же Jackson отдаёт в JSON. */
 // @Entity — Самая важная аннотация.
 // Она говорит Hibernate-у: "Этот класс — не просто Java-код, это проекция строки в базе данных".
 @Entity
