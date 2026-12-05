@@ -1,5 +1,6 @@
 # 2026: actions updated to current releases (checkout v7, setup-java v6.1.0, upload v7, download v8, docker v4/v7,
-# ZAP v0.15.0, gh-pages v4.1.0, allure-report v1.15)
+# ZAP v0.15.0, gh-pages v4.1.0, allure-report v1.15). Third-party actions are pinned to the full commit SHA
+# (SonarCloud githubactions:S7637: a tag can be moved to other code, a SHA cannot); the version is in the comment.
 name: Java CI with Maven & Docker
 
 # КОГДА запускать этот "Листочек с заданиями"?
@@ -11,19 +12,19 @@ on:
     branches: [ "master", "pipe-check" ]
   workflow_dispatch:
 
-# --- ВСТАВКА НАЧАЛО ---
-# Разрешаем пайплайну писать в репозиторий (нужно для публикации отчета)
+# fix 2026 (SonarCloud githubactions:S8233): only read rights for the whole workflow; the write rights are given
+# to the one job that needs them. "pages: write" and "id-token: write" were not used (gh-pages is a branch push).
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-  issues: write
-# --- ВСТАВКА КОНЕЦ ---
+  contents: read
 
 jobs:
   build-and-test:
     # ГДЕ запускать? (На чистом виртуальном компьютере Ubuntu)
     runs-on: ubuntu-latest
+    # Разрешаем пайплайну писать в репозиторий (публикация отчета Allure в gh-pages) и создавать Issue (отчет ZAP)
+    permissions:
+      contents: write
+      issues: write
 
     steps:
       # 1. Скачиваем твой код на машину Runner'а
@@ -74,7 +75,7 @@ jobs:
 
       # --- НАЧАЛО БЛОКА БЕЗОПАСНОСТИ OWASP ZAP ---
       - name: Run OWASP ZAP Security Scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: 'http://localhost:8080/' # Атакуем наше запущенное приложение
           # Мы ставим fail_action в false. У ZAP очень строгие правила.
@@ -101,7 +102,7 @@ jobs:
           mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             -Dsonar.organization=dmitryderkach \
             -Dsonar.projectKey=DmitryDerkach_employee-manager \
-            -Dsonar.host.url=https://sonarcloud.io       
+            -Dsonar.host.url=https://sonarcloud.io
 
       # 8. (DEBUG) Если что-то упало — покажи логи контейнеров!
       # Этот шаг выполнится, только если предыдущие шаги упали (if: failure())
@@ -122,7 +123,7 @@ jobs:
 
       - name: Build Allure Report
         # fix 2026: @master -> a fixed release (a moving branch can change the pipeline without a commit here)
-        uses: simple-elf/allure-report-action@v1.15
+        uses: simple-elf/allure-report-action@385367cde61ac68c2568a117f7579f7f148dc459 # v1.15
         if: always() && github.event_name == 'push'
         with:
           # Где искать результаты тестов (JSON)
@@ -134,7 +135,7 @@ jobs:
 
       # 10. Публикуем отчет на GitHub Pages
       - name: Publish Allure Report
-        uses: peaceiris/actions-gh-pages@v4.1.0
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         if: always() && github.event_name == 'push'
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -176,14 +177,14 @@ jobs:
 
       # 3. Логинимся в Docker Hub
       - name: Log in to Docker Hub
-        uses: docker/login-action@v4.8.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # 4. Собираем и пушим образ
       - name: Build and push Docker image
-        uses: docker/build-push-action@v7.4.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
