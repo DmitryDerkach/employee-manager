@@ -1,13 +1,17 @@
 # Personal CRM (formerly Employee Manager) — a Java test automation project, final version
 
-[![Java CI with Maven & Docker](https://github.com/DmitryDerkach/employee-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitryDerkach/employee-manager/actions/workflows/ci.yml)
-[![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://dmitryderkach.github.io/employee-manager/)
+[![Java CI with Maven & Docker](https://github.com/DmitryDerkach/personal-crm/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitryDerkach/personal-crm/actions/workflows/ci.yml)
+[![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://dmitryderkach.github.io/personal-crm/)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=DmitryDerkach_employee-manager&metric=alert_status)](https://sonarcloud.io/project/overview?id=DmitryDerkach_employee-manager)
 [![Docker Hub](https://img.shields.io/badge/Docker%20Hub-employee--manager--app-blue)](https://hub.docker.com/r/dmitryderkach/employee-manager-app)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/DmitryDerkach/employee-manager?quickstart=1)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/DmitryDerkach/personal-crm?quickstart=1)
 
 > **Project status: completed (December 2026).** No new features are planned here. The next stages of the plan
 > (Spring Boot, Flyway, React / PWA, Kubernetes, Pact, mobile) move to a new project — see [Roadmap](#roadmap).
+>
+> **Renamed (December 2026):** the repository was `employee-manager`; old GitHub links redirect here. The Docker
+> image `dmitryderkach/employee-manager-app`, the SonarCloud project key and the Maven artifact ids keep the old
+> name on purpose, so the image tags and the analysis history stay in one place.
 
 A small application **and the test framework around it**. It was built step by step in January–February 2026 as
 **Employee Manager**, a pet project to practise the full cycle of an automation engineer: a backend with a
@@ -33,8 +37,8 @@ Swagger** — the stack of a typical AQA vacancy, chosen on purpose.
 
 | | How | What you get |
 |---|---|---|
-| 📊 **The latest test report** | [**Allure on GitHub Pages**](https://dmitryderkach.github.io/employee-manager/) | Every run of the pipeline on `master` publishes the API, UI and WireMock results with history |
-| ☁️ **In GitHub Codespaces** | [**Open in Codespaces**](https://codespaces.new/DmitryDerkach/employee-manager?quickstart=1) | JDK 17, Docker and Chromium in the browser. `./run.sh demo` runs on start (port 8080 in the *Ports* tab); `./run.sh test` runs every test |
+| 📊 **The latest test report** | [**Allure on GitHub Pages**](https://dmitryderkach.github.io/personal-crm/) | Every run of the pipeline on `master` publishes the API, UI and WireMock results with history |
+| ☁️ **In GitHub Codespaces** | [**Open in Codespaces**](https://codespaces.new/DmitryDerkach/personal-crm?quickstart=1) | JDK 17, Docker and Chromium in the browser. `./run.sh demo` runs on start (port 8080 in the *Ports* tab); `./run.sh test` runs every test |
 | 💻 **On your machine** | `./run.sh` (Git Bash / Linux / macOS) or `.\run.ps1` (PowerShell) | The CRM on <http://localhost:8080/> with JDK 8+ and Docker. See [How to run](#how-to-run) |
 
 ## Architecture
