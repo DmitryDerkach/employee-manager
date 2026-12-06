@@ -78,11 +78,11 @@
             <!-- 2026 (CRM): search and the tag filter -->
             <div class="row g-2 mb-3">
                 <div class="col-md-8">
-                    <input class="form-control" id="search" type="search"
+                    <input class="form-control" id="search" type="search" aria-label="Поиск контактов"
                            placeholder="Поиск: имя, телефон, email, организация, заметки">
                 </div>
                 <div class="col-md-4">
-                    <select class="form-select" id="tag-filter">
+                    <select class="form-select" id="tag-filter" aria-label="Фильтр по тегу">
                         <option value="">Все теги</option>
                     </select>
                 </div>
@@ -172,7 +172,7 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="details-name"></h5>
+                <h5 class="modal-title" id="details-name">Контакт</h5>
                 <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
@@ -194,6 +194,7 @@
                     </div>
                     <div class="col-sm-4">
                         <input class="form-control" id="interaction-note" maxlength="2000" placeholder="О чём говорили"
+                               aria-label="Заметка"
                                type="text">
                     </div>
                     <div class="col-sm-2 d-grid">

@@ -103,8 +103,8 @@ subquery `max(happened_on)` that the database calculates on every read.
 | Spring without Boot | `AppInitializer` (instead of `web.xml`), `HibernateConfig`, `WebConfig` | how Spring MVC is wired by hand: DispatcherServlet, root and servlet contexts, `@EnableWebMvc`, Swagger (springdoc) configured manually |
 | Data | `Contact`, `Interaction` (`@Entity`), `ContactDao` / `InteractionDao` | Hibernate `SessionFactory`, HQL with parameters, `@ElementCollection`, `@OneToMany` with cascade, `@Formula`, dirty checking on update |
 | Logic | `ContactService` / `ContactServiceImpl`, `CsvExporter` | validation and clean-up of the input, 404 / 409, the journal; CSV by RFC 4180 with protection against formula injection |
-| Web | `ContactController`, `RestExceptionHandler` | REST (GET / POST / PUT / DELETE), `ResponseEntity`, `@RestControllerAdvice` |
-| Tests | `ContactApiTest`, `ContactUiTest` + `pages/*`, `WireMockLearningTest`, `ContactServiceImplTest`, `CsvExporterTest` | black-box API and UI tests, Page Object + widgets, mocks, unit tests without Spring |
+| Web | `ContactController`, `RestExceptionHandler`, `ContactRequest` / `InteractionRequest` (`dto`) | REST (GET / POST / PUT / DELETE), `ResponseEntity`, `@RestControllerAdvice`; request bodies are separate classes, not the entities (no mass assignment) |
+| Tests | `ContactApiTest`, `ContactUiTest` + `pages/*`, `WireMockLearningTest`, `ContactServiceImplTest`, `ContactControllerTest`, `DaoH2Test`, `CsvExporterTest` | black-box API and UI tests, Page Object + widgets, mocks, unit tests without Spring, the DAOs on real Hibernate with an in-memory H2 |
 
 ### The API
 
@@ -133,6 +133,8 @@ Swagger UI: `/swagger-ui.html`, the OpenAPI document: `/v3/api-docs`.
 | Module | Test | Kind | Count |
 |---|---|---|---|
 | `backend-app` | `ContactServiceImplTest` | unit, JUnit 5, in-memory DAOs instead of Hibernate | 28 |
+| `backend-app` | `ContactControllerTest` | unit, the controller and the error handler called directly (status codes, `Location`, CSV headers) | 9 |
+| `backend-app` | `DaoH2Test` | the DAOs on real Hibernate with an in-memory H2 (PostgreSQL mode): search, tags, journal, `@Formula`, cascade | 5 |
 | `backend-app` | `CsvExporterTest` | unit, the CSV format and formula injection | 4 |
 | `backend-app` | `ContactTest` | unit, the entities | 3 |
 | `aqa-framework` | `ContactApiTest` | API on the running app: CRUD, search, tags, journal, CSV, 400 / 404 / 409 | 17 |
@@ -266,7 +268,7 @@ The project followed a written plan (three long design chats). Its history:
   moves the focus into the window a moment later and that could still eat the first typed characters. The page
   now puts the cursor into the first field on Bootstrap's `shown` event and marks the window `data-ready`; the page
   objects wait for that mark.
-- Tests: unit 14 → 35, API 8 → 17, UI 4 → 9 (search, edit, delete, journal, an error in the form, XSS in the tags
+- Tests: unit 14 → 49, API 8 → 17, UI 4 → 9 (search, edit, delete, journal, an error in the form, XSS in the tags
   and the organization too).
 
 **The same as before:** the layers `Controller → Service → DAO → Entity`, the hand-made Spring configuration, the
@@ -318,9 +320,11 @@ the Codespaces setup. The repository keeps its name, so the links, the Sonar pro
 - No login: the CRM is for one person on their own computer (hence `127.0.0.1`). Do not publish the ports.
 - The tables are created by Hibernate (`hbm2ddl.auto=update`), not by migrations; renaming a column would need a
   manual SQL step. Flyway is on the list of the next project.
-- The API returns the entities themselves, not DTOs (SonarCloud rule S4684) — also left for the next project.
+- Requests come in as separate classes (`ContactRequest`, `InteractionRequest`), but the answers are the entities
+  themselves (Jackson writes them; the journal is hidden with `@JsonIgnore`). Full DTOs both ways are a job for the
+  next project.
 - springdoc stays on 1.6.15, the version the manual Swagger setup without Spring Boot (`WebConfig`) was made for.
 - The tests share one database within a run; unique names come from timestamps.
-- SonarCloud coverage counts only the unit tests: the code that runs inside Docker during the E2E tests is not
-  measured.
+- SonarCloud coverage counts only the unit tests (the code that runs inside Docker during the E2E tests is not
+  measured); the DAOs are covered by `DaoH2Test` on H2, not on PostgreSQL.
 - The old `employees` table is not migrated: the Employee data was demo data.

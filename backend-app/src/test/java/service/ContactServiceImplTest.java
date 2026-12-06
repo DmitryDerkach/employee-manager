@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dao.ContactDao;
-import dao.InteractionDao;
 import exception.DuplicateEmailException;
 import exception.NotFoundException;
 import exception.ValidationException;
@@ -18,91 +16,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import testsupport.InMemoryContactDao;
+import testsupport.InMemoryInteractionDao;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
 import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 /* Описание (2026): модульные тесты бизнес-правил ContactServiceImpl — без Spring, Tomcat и базы: вместо Hibernate
- * DAO подставляются простые списки в памяти. (Бывший EmployeeServiceImplTest.) */
+ * DAO подставляются простые списки в памяти (testsupport). (Бывший EmployeeServiceImplTest.) */
 class ContactServiceImplTest {
-
-    // a ContactDao that keeps the contacts in a list and gives ids like the database would
-    private static final class InMemoryContactDao implements ContactDao {
-        private final List<Contact> rows = new ArrayList<>();
-        private long nextId = 1;
-
-        @Override
-        public void save(Contact contact) {
-            contact.setId(nextId++);
-            rows.add(contact);
-        }
-
-        @Override
-        public Contact findById(Long id) {
-            return rows.stream().filter(c -> c.getId().equals(id)).findFirst().orElse(null);
-        }
-
-        @Override
-        public Contact findByEmail(String email) {
-            return rows.stream().filter(c -> email.equalsIgnoreCase(c.getEmail())).findFirst().orElse(null);
-        }
-
-        @Override
-        public List<Contact> search(String text, String tag) {
-            return rows.stream()
-                    .filter(c -> text == null || (c.getFirstName() + " " + c.getOrganization())
-                            .toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT)))
-                    .filter(c -> tag == null || c.getTags().contains(tag))
-                    .sorted(Comparator.comparing(Contact::getFirstName))
-                    .collect(Collectors.toList());
-        }
-
-        @Override
-        public List<String> findAllTags() {
-            TreeSet<String> tags = new TreeSet<>();
-            rows.forEach(c -> tags.addAll(c.getTags()));
-            return new ArrayList<>(tags);
-        }
-
-        @Override
-        public void delete(Contact contact) {
-            rows.remove(contact);
-        }
-    }
-
-    private static final class InMemoryInteractionDao implements InteractionDao {
-        private final List<Interaction> rows = new ArrayList<>();
-        private long nextId = 1;
-
-        @Override
-        public void save(Interaction interaction) {
-            interaction.setId(nextId++);
-            rows.add(interaction);
-        }
-
-        @Override
-        public Interaction findByIdAndContact(Long id, Long contactId) {
-            return rows.stream().filter(i -> i.getId().equals(id) && i.getContact().getId().equals(contactId))
-                    .findFirst().orElse(null);
-        }
-
-        @Override
-        public List<Interaction> findByContact(Long contactId) {
-            return rows.stream().filter(i -> i.getContact().getId().equals(contactId)).collect(Collectors.toList());
-        }
-
-        @Override
-        public void delete(Interaction interaction) {
-            rows.remove(interaction);
-        }
-    }
 
     private InMemoryContactDao contacts;
     private InMemoryInteractionDao interactions;

@@ -1,5 +1,7 @@
 package controller; // или com.example.controller
 
+import dto.ContactRequest;
+import dto.InteractionRequest;
 import model.Contact;
 import model.Interaction;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,16 +64,17 @@ public class ContactController {
     // @RequestBody — значит "Возьми данные контакта из тела запроса (JSON)"
     // 201 Created + Location: /contacts/{id} + the saved contact (REST convention for creation).
     // Wrong data -> 400, repeated email -> 409 (see RestExceptionHandler).
+    // 2026 (CRM): the body is a ContactRequest, not the entity (SonarCloud S4684) - an "id" in the JSON is ignored
     @PostMapping
-    public ResponseEntity<Contact> create(@RequestBody Contact contact) {
-        Contact saved = contactService.createContact(contact);
+    public ResponseEntity<Contact> create(@RequestBody ContactRequest request) {
+        Contact saved = contactService.createContact(request.toEntity());
         return ResponseEntity.created(URI.create("/contacts/" + saved.getId())).body(saved);
     }
 
     // 2026 (CRM): replaces all the fields of the contact; the journal is not touched
     @PutMapping("/{id}")
-    public Contact update(@PathVariable Long id, @RequestBody Contact contact) {
-        return contactService.updateContact(id, contact);
+    public Contact update(@PathVariable Long id, @RequestBody ContactRequest request) {
+        return contactService.updateContact(id, request.toEntity());
     }
 
     // 2026 (CRM): 204 No Content; the tags and the journal go with the contact
@@ -106,8 +109,8 @@ public class ContactController {
     }
 
     @PostMapping("/{id}/interactions")
-    public ResponseEntity<Interaction> addInteraction(@PathVariable Long id, @RequestBody Interaction interaction) {
-        Interaction saved = contactService.addInteraction(id, interaction);
+    public ResponseEntity<Interaction> addInteraction(@PathVariable Long id, @RequestBody InteractionRequest request) {
+        Interaction saved = contactService.addInteraction(id, request.toEntity());
         return ResponseEntity.created(URI.create("/contacts/" + id + "/interactions/" + saved.getId())).body(saved);
     }
 

@@ -19,7 +19,7 @@ class CsvExporterTest {
 
     @Test
     void emptyListGivesTheHeaderOnly() {
-        assertEquals("﻿" + HEADER + "\r\n", CsvExporter.toCsv(Collections.emptyList()));
+        assertEquals("\uFEFF" + HEADER + "\r\n", CsvExporter.toCsv(Collections.emptyList()));
     }
 
     @Test

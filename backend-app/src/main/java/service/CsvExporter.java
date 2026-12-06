@@ -10,7 +10,7 @@ import java.util.List;
 public final class CsvExporter {
 
     // a UTF-8 BOM: without it Excel opens the file as ANSI and Cyrillic names turn into garbage
-    private static final String BOM = "﻿";
+    private static final String BOM = "\uFEFF";
     private static final String HEADER =
             "id,firstName,lastName,email,phone,organization,tags,lastInteraction,notes";
 
