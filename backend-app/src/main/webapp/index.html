@@ -2,7 +2,9 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Employee Manager</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal CRM</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📇</text></svg>">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <style>
@@ -14,15 +16,38 @@
             border-radius: 15px;
             border: none;
         }
+
+        /* 2026 (CRM): the name opens the card of the contact */
+        .contact-name {
+            text-decoration: none;
+        }
+
+        .contact-name:hover {
+            text-decoration: underline;
+        }
+
+        .notes {
+            white-space: pre-wrap;
+        }
+
+        /* break-word, not anywhere: a long note still wraps, but the columns keep their natural width and a phone
+           or an email is not cut in the middle on a wide screen (a phone width scrolls the table instead) */
+        td, .interaction-note {
+            overflow-wrap: break-word;
+        }
+
+        .phone {
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="#">MyApp</a>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav">
+        <a class="navbar-brand" href="index.html">📇 Personal CRM</a>
+        <div class="collapse navbar-collapse show" id="navbarNav">
+            <ul class="navbar-nav flex-row gap-3">
                 <li class="nav-item">
                     <a class="nav-link" href="index.html" id="nav-home">Главная</a>
                 </li>
@@ -34,31 +59,50 @@
     </div>
 </nav>
 
-<div class="container mt-5">
+<div class="container mt-4 mb-5">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-lg-11">
 
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-secondary">👨‍💼 Employee Manager</h2>
-                <button class="btn btn-primary btn-lg shadow-sm" data-bs-target="#addEmployeeModal"
-                        data-bs-toggle="modal">
-                    + Добавить
-                </button>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="text-secondary mb-0">📇 Контакты <small class="text-muted fs-6" id="contact-count"></small></h2>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary" href="contacts/export.csv" id="export-csv"
+                       title="Скачать все контакты в CSV (открывается в Excel)">⬇ CSV</a>
+                    <button class="btn btn-primary shadow-sm" id="add-contact" onclick="openCreateModal()"
+                            type="button">
+                        + Добавить
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2026 (CRM): search and the tag filter -->
+            <div class="row g-2 mb-3">
+                <div class="col-md-8">
+                    <input class="form-control" id="search" type="search"
+                           placeholder="Поиск: имя, телефон, email, организация, заметки">
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="tag-filter">
+                        <option value="">Все теги</option>
+                    </select>
+                </div>
             </div>
 
             <div class="card shadow-sm">
-                <div class="card-body p-0">
-                    <table class="table table-hover mb-0">
+                <div class="card-body p-0 table-responsive">
+                    <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                         <tr>
-                            <th class="ps-4" scope="col">ID</th>
-                            <th scope="col">Имя Фамилия</th>
+                            <th class="ps-4" scope="col">Имя</th>
+                            <th scope="col">Организация</th>
+                            <th scope="col">Телефон</th>
                             <th scope="col">Email</th>
-                            <th scope="col">Отдел</th>
-                            <th class="text-end pe-4" scope="col">Зарплата ($)</th>
+                            <th scope="col">Теги</th>
+                            <th scope="col">Последний контакт</th>
+                            <th class="text-end pe-4" scope="col"></th>
                         </tr>
                         </thead>
-                        <tbody id="employee-table-body">
+                        <tbody id="contact-table-body">
                         </tbody>
                     </table>
                 </div>
@@ -68,61 +112,115 @@
     </div>
 </div>
 
-<div class="modal fade" id="addEmployeeModal" tabindex="-1">
+<!-- create / edit -->
+<div class="modal fade" id="contactModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Новый сотрудник</h5>
+                <h5 class="modal-title" id="contactModalTitle">Новый контакт</h5>
                 <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
-                <form id="addEmployeeForm">
-                    <div class="mb-3">
-                        <label class="form-label">Имя</label>
-                        <input class="form-control" id="firstName" required type="text">
+                <div class="alert alert-danger d-none" id="contact-error"></div>
+                <form id="contactForm">
+                    <input id="contactId" type="hidden">
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-2">
+                            <label class="form-label" for="firstName">Имя *</label>
+                            <input class="form-control" id="firstName" maxlength="100" required type="text">
+                        </div>
+                        <div class="col-sm-6 mb-2">
+                            <label class="form-label" for="lastName">Фамилия</label>
+                            <input class="form-control" id="lastName" maxlength="100" type="text">
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Фамилия</label>
-                        <input class="form-control" id="lastName" required type="text">
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-2">
+                            <label class="form-label" for="phone">Телефон</label>
+                            <input class="form-control" id="phone" maxlength="30" placeholder="+375 29 123-45-67"
+                                   type="tel">
+                        </div>
+                        <div class="col-sm-6 mb-2">
+                            <label class="form-label" for="email">Email</label>
+                            <input class="form-control" id="email" placeholder="name@example.com" type="email">
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input class="form-control" id="email" placeholder="name@example.com" required type="email">
+                    <div class="mb-2">
+                        <label class="form-label" for="organization">Организация</label>
+                        <input class="form-control" id="organization" maxlength="255" type="text">
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Отдел</label>
-                        <input class="form-control" id="department" type="text" value="IT">
+                    <div class="mb-2">
+                        <label class="form-label" for="tags">Теги</label>
+                        <input class="form-control" id="tags" placeholder="через запятую: семья, врач" type="text">
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Зарплата</label>
-                        <input class="form-control" id="salary" type="number" value="1000">
+                    <div class="mb-2">
+                        <label class="form-label" for="notes">Заметки</label>
+                        <textarea class="form-control" id="notes" maxlength="4000" rows="3"></textarea>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Отмена</button>
-                <button class="btn btn-primary" onclick="createEmployee()" type="button">Сохранить</button>
+                <button class="btn btn-primary" id="save-contact" onclick="saveContact()" type="button">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2026 (CRM): the card of a contact with its journal -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="details-name"></h5>
+                <button class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div class="modal-body">
+                <div id="details-info" class="mb-3"></div>
+
+                <h6 class="text-secondary">Журнал</h6>
+                <div class="alert alert-danger d-none" id="interaction-error"></div>
+                <form class="row g-2 mb-3" id="interactionForm" onsubmit="addInteraction(); return false;">
+                    <div class="col-sm-3">
+                        <select class="form-select" id="interaction-type" aria-label="Тип">
+                            <option value="CALL">📞 Звонок</option>
+                            <option value="MESSAGE">💬 Сообщение</option>
+                            <option value="MEETING">🤝 Встреча</option>
+                            <option value="OTHER">📝 Другое</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <input class="form-control" id="interaction-date" type="date" aria-label="Дата">
+                    </div>
+                    <div class="col-sm-4">
+                        <input class="form-control" id="interaction-note" maxlength="2000" placeholder="О чём говорили"
+                               type="text">
+                    </div>
+                    <div class="col-sm-2 d-grid">
+                        <button class="btn btn-success" id="add-interaction" type="submit">Записать</button>
+                    </div>
+                </form>
+                <ul class="list-group" id="interaction-list"></ul>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-primary" id="details-edit" type="button">✏️ Изменить</button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Закрыть</button>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-    const API_URL = 'employees';
+    // 2026 (CRM): was 'employees'
+    const API_URL = 'contacts';
+    const TYPES = {CALL: '📞 Звонок', MESSAGE: '💬 Сообщение', MEETING: '🤝 Встреча', OTHER: '📝 Другое'};
 
-    // 1. Функция загрузки (GET)
-    async function loadEmployees() {
-        try {
-            let response = await fetch(API_URL);
-            if (!response.ok) throw new Error("Ошибка сети");
-            let employees = await response.json();
-            renderTable(employees);
-        } catch (error) {
-            console.error('Ошибка:', error);
-        }
-    }
+    let contactModal;
+    let detailsModal;
+    let shownContactId = null; // the contact whose card is open
+    let searchTimer = null;
 
-    // fix 2026: stored XSS. The values went into innerHTML as they were, so an employee named
+    // fix 2026: stored XSS. The values went into innerHTML as they were, so a name like
     // <img src=x onerror=alert(1)> ran a script in the browser of everybody who opened this page.
     // Every value is escaped now: "<" becomes "&lt;" and is shown as text.
     function escapeHtml(value) {
@@ -131,80 +229,276 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // 2. Функция отрисовки таблицы
-    function renderTable(data) {
-        let tableBody = document.getElementById('employee-table-body');
-        tableBody.innerHTML = ''; // Чистим таблицу
-
-        data.forEach(e => {
-            let row = `
-                <tr>
-                    <td class="ps-4 fw-bold text-secondary">#${escapeHtml(e.id)}</td>
-                    <td><div class="fw-bold text-dark">${escapeHtml(e.firstName)} ${escapeHtml(e.lastName)}</div></td>
-                    <td class="text-muted">${escapeHtml(e.email)}</td>
-                    <td><span class="badge bg-info text-dark">${escapeHtml(e.department)}</span></td>
-                    <td class="text-end pe-4 fw-bold">$${escapeHtml(e.salary)}</td>
-                </tr>
-            `;
-            tableBody.innerHTML += row;
-        });
+    function fullName(c) {
+        return c.lastName ? c.firstName + ' ' + c.lastName : c.firstName;
     }
 
-    // 3. Функция создания (POST)
-    async function createEmployee() {
-        // Собираем данные из полей
-        let employeeData = {
-            firstName: document.getElementById('firstName').value,
-            lastName: document.getElementById('lastName').value,
-            email: document.getElementById('email').value,
-            department: document.getElementById('department').value,
-            salary: parseFloat(document.getElementById('salary').value)
-        };
+    // "2026-12-01" -> "01.12.2026 · 5 дн. назад" (parsed as a local date: no time zone shift)
+    function formatDate(iso, withAgo) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const text = String(d).padStart(2, '0') + '.' + String(m).padStart(2, '0') + '.' + y;
+        if (!withAgo) return text;
+        const today = new Date();
+        const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate())
+            - new Date(y, m - 1, d)) / 86400000);
+        const ago = days === 0 ? 'сегодня' : days === 1 ? 'вчера' : days > 1 ? days + ' дн. назад' : 'в будущем';
+        return text + ' · ' + ago;
+    }
 
-        // Простая проверка (чтобы не отправлять пустоту)
-        if (!employeeData.email || !employeeData.firstName) {
-            alert("Пожалуйста, заполните Имя и Email!");
+    function todayIso() {
+        const t = new Date();
+        return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-'
+            + String(t.getDate()).padStart(2, '0');
+    }
+
+    // the server explains 400 / 404 / 409 in JSON {"message": "..."}
+    async function errorText(response) {
+        let message = '';
+        try {
+            message = (await response.json()).message || '';
+        } catch (ignored) {
+            // not JSON (e.g. an HTML error page of Tomcat)
+        }
+        return 'Ошибка ' + response.status + (message ? ': ' + message : '');
+    }
+
+    function showError(id, text) {
+        const box = document.getElementById(id);
+        box.textContent = text;
+        box.classList.toggle('d-none', !text);
+    }
+
+    // ---------------------------------------------------------------- the list
+
+    async function loadContacts() {
+        const params = new URLSearchParams();
+        const q = document.getElementById('search').value.trim();
+        const tag = document.getElementById('tag-filter').value;
+        if (q) params.set('q', q);
+        if (tag) params.set('tag', tag);
+        try {
+            const response = await fetch(API_URL + (params.toString() ? '?' + params : ''));
+            if (!response.ok) throw new Error(await errorText(response));
+            renderTable(await response.json(), Boolean(q || tag));
+        } catch (error) {
+            console.error('Ошибка:', error);
+        }
+    }
+
+    async function loadTags() {
+        const select = document.getElementById('tag-filter');
+        const current = select.value;
+        const response = await fetch(API_URL + '/tags');
+        if (!response.ok) return;
+        const tags = await response.json();
+        select.innerHTML = '<option value="">Все теги</option>'
+            + tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        select.value = tags.includes(current) ? current : '';
+    }
+
+    function renderTable(data, filtered) {
+        const tableBody = document.getElementById('contact-table-body');
+        document.getElementById('contact-count').textContent = '(' + data.length + ')';
+        if (data.length === 0) {
+            tableBody.innerHTML = `<tr><td class="text-center text-muted py-4" colspan="7">${
+                filtered ? 'Ничего не найдено' : 'Контактов пока нет — нажмите «+ Добавить»'}</td></tr>`;
             return;
         }
+        tableBody.innerHTML = data.map(c => `
+            <tr data-id="${escapeHtml(c.id)}">
+                <td class="ps-4"><a class="contact-name fw-bold text-dark" href="#"
+                    onclick="openDetails(${Number(c.id)}); return false;">${escapeHtml(fullName(c))}</a></td>
+                <td class="text-muted">${escapeHtml(c.organization)}</td>
+                <td class="phone">${c.phone ? `<a href="tel:${escapeHtml(c.phone.replace(/[^0-9+]/g, ''))}">${escapeHtml(c.phone)}</a>` : ''}</td>
+                <td>${c.email ? `<a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : ''}</td>
+                <td>${(c.tags || []).map(t => `<span class="badge bg-info text-dark me-1">${escapeHtml(t)}</span>`).join('')}</td>
+                <td class="text-muted small">${escapeHtml(formatDate(c.lastInteraction, true)) || '—'}</td>
+                <td class="text-end pe-4 text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary btn-edit" onclick="openEditModal(${Number(c.id)})"
+                            title="Изменить" type="button">✏️</button>
+                    <button class="btn btn-sm btn-outline-danger btn-delete" onclick="deleteContact(${Number(c.id)})"
+                            title="Удалить" type="button">🗑</button>
+                </td>
+            </tr>`).join('');
+    }
 
+    // ---------------------------------------------------------------- create / edit / delete
+
+    const FIELDS = ['firstName', 'lastName', 'email', 'phone', 'organization', 'notes'];
+
+    function openCreateModal() {
+        document.getElementById('contactForm').reset();
+        document.getElementById('contactId').value = '';
+        document.getElementById('contactModalTitle').textContent = 'Новый контакт';
+        showError('contact-error', '');
+        contactModal.show();
+    }
+
+    async function openEditModal(id) {
+        const response = await fetch(API_URL + '/' + id);
+        if (!response.ok) {
+            alert(await errorText(response));
+            return loadContacts();
+        }
+        const c = await response.json();
+        FIELDS.forEach(f => document.getElementById(f).value = c[f] || '');
+        document.getElementById('tags').value = (c.tags || []).join(', ');
+        document.getElementById('contactId').value = c.id;
+        document.getElementById('contactModalTitle').textContent = 'Изменить: ' + fullName(c);
+        showError('contact-error', '');
+        // from the card: open the form only after the card has closed (two Bootstrap modals at once break the backdrop)
+        const details = document.getElementById('detailsModal');
+        if (details.classList.contains('show')) {
+            details.addEventListener('hidden.bs.modal', () => contactModal.show(), {once: true});
+            detailsModal.hide();
+        } else {
+            contactModal.show();
+        }
+    }
+
+    async function saveContact() {
+        const data = {};
+        FIELDS.forEach(f => data[f] = document.getElementById(f).value);
+        data.tags = document.getElementById('tags').value.split(',').map(t => t.trim()).filter(Boolean);
+        if (!data.firstName.trim()) {
+            showError('contact-error', 'Заполните имя');
+            return;
+        }
+        const id = document.getElementById('contactId').value;
         try {
-            // Отправляем запрос
-            let response = await fetch(API_URL, {
-                method: 'POST',
+            const response = await fetch(id ? API_URL + '/' + id : API_URL, {
+                method: id ? 'PUT' : 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(employeeData)
+                body: JSON.stringify(data)
             });
-
-            if (response.ok) {
-                // Если успешно:
-                // 1. Скрываем модальное окно (используем Bootstrap API)
-                const modalElement = document.getElementById('addEmployeeModal');
-                const modalInstance = bootstrap.Modal.getInstance(modalElement);
-                modalInstance.hide();
-
-                // 2. Очищаем форму
-                document.getElementById('addEmployeeForm').reset();
-
-                // 3. Обновляем таблицу (чтобы увидеть нового сотрудника)
-                loadEmployees();
-            } else {
-                // 2026: the server explains 400 / 409 in JSON {"message": "..."} - show it to the user
-                let message = '';
-                try {
-                    message = (await response.json()).message || '';
-                } catch (ignored) {
-                    // not JSON (e.g. an HTML error page of Tomcat)
-                }
-                alert('Ошибка сервера! Статус: ' + response.status + (message ? '\n' + message : ''));
+            if (!response.ok) {
+                showError('contact-error', await errorText(response));
+                return;
             }
+            contactModal.hide();
+            await loadTags();
+            await loadContacts();
         } catch (error) {
-            alert('Ошибка сети!');
+            showError('contact-error', 'Ошибка сети');
             console.error(error);
         }
     }
 
-    // Запускаем загрузку при старте
-    window.onload = loadEmployees;
+    async function deleteContact(id) {
+        const row = document.querySelector(`tr[data-id="${Number(id)}"] .contact-name`);
+        const name = row ? row.textContent : '#' + id;
+        if (!confirm('Удалить контакт «' + name + '» вместе с журналом?')) return;
+        const response = await fetch(API_URL + '/' + id, {method: 'DELETE'});
+        if (!response.ok && response.status !== 404) {
+            alert(await errorText(response));
+        }
+        await loadTags();
+        await loadContacts();
+    }
+
+    // ---------------------------------------------------------------- the card and the journal
+
+    async function openDetails(id) {
+        const response = await fetch(API_URL + '/' + id);
+        if (!response.ok) {
+            alert(await errorText(response));
+            return loadContacts();
+        }
+        const c = await response.json();
+        shownContactId = c.id;
+        document.getElementById('details-name').textContent = fullName(c);
+        const line = (label, value) => value ? `<div><span class="text-muted">${label}:</span> ${value}</div>` : '';
+        document.getElementById('details-info').innerHTML =
+            line('Организация', escapeHtml(c.organization))
+            + line('Телефон', escapeHtml(c.phone))
+            + line('Email', escapeHtml(c.email))
+            + line('Теги', (c.tags || []).map(t => `<span class="badge bg-info text-dark me-1">${escapeHtml(t)}</span>`).join(''))
+            + (c.notes ? `<div class="notes mt-2 p-2 bg-light rounded">${escapeHtml(c.notes)}</div>` : '');
+        document.getElementById('details-edit').onclick = () => openEditModal(c.id);
+        document.getElementById('interactionForm').reset();
+        document.getElementById('interaction-date').value = todayIso();
+        showError('interaction-error', '');
+        await loadInteractions();
+        detailsModal.show();
+    }
+
+    async function loadInteractions() {
+        const list = document.getElementById('interaction-list');
+        const response = await fetch(API_URL + '/' + shownContactId + '/interactions');
+        if (!response.ok) {
+            list.innerHTML = '';
+            showError('interaction-error', await errorText(response));
+            return;
+        }
+        const items = await response.json();
+        list.innerHTML = items.length === 0
+            ? '<li class="list-group-item text-muted">Записей пока нет</li>'
+            : items.map(i => `
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-2 interaction"
+                    data-id="${escapeHtml(i.id)}">
+                    <div>
+                        <span class="fw-bold">${escapeHtml(TYPES[i.type] || i.type)}</span>
+                        <span class="text-muted small ms-2">${escapeHtml(formatDate(i.happenedOn, false))}</span>
+                        <div class="interaction-note">${escapeHtml(i.note)}</div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-danger btn-delete-interaction" title="Удалить запись"
+                            onclick="deleteInteraction(${Number(i.id)})" type="button">🗑</button>
+                </li>`).join('');
+    }
+
+    async function addInteraction() {
+        const data = {
+            type: document.getElementById('interaction-type').value,
+            happenedOn: document.getElementById('interaction-date').value || null,
+            note: document.getElementById('interaction-note').value
+        };
+        const response = await fetch(API_URL + '/' + shownContactId + '/interactions', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        if (!response.ok) {
+            showError('interaction-error', await errorText(response));
+            return;
+        }
+        showError('interaction-error', '');
+        document.getElementById('interaction-note').value = '';
+        await loadInteractions();
+        await loadContacts(); // "last contact" in the table
+    }
+
+    async function deleteInteraction(id) {
+        if (!confirm('Удалить запись журнала?')) return;
+        await fetch(API_URL + '/' + shownContactId + '/interactions/' + id, {method: 'DELETE'});
+        await loadInteractions();
+        await loadContacts();
+    }
+
+    // ---------------------------------------------------------------- start
+
+    window.onload = () => {
+        contactModal = new bootstrap.Modal(document.getElementById('contactModal'));
+        detailsModal = new bootstrap.Modal(document.getElementById('detailsModal'));
+        // When a modal has fully opened ("shown", after the fade-in AND after Bootstrap moved the focus into the
+        // window), put the cursor into its first field and mark the window data-ready. Typing earlier could lose the
+        // first characters: Bootstrap's own focus call took the focus away in the middle (a flaky UI test).
+        [['contactModal', '#firstName'], ['detailsModal', '#interaction-note']].forEach(([id, field]) => {
+            const modal = document.getElementById(id);
+            modal.addEventListener('show.bs.modal', () => modal.removeAttribute('data-ready'));
+            modal.addEventListener('shown.bs.modal', () => {
+                modal.querySelector(field).focus();
+                modal.setAttribute('data-ready', 'true');
+            });
+        });
+        document.getElementById('search').addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadContacts, 250);
+        });
+        document.getElementById('tag-filter').addEventListener('change', loadContacts);
+        loadTags();
+        loadContacts();
+    };
 </script>
 
 </body>

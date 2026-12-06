@@ -1,13 +1,14 @@
 package controller;
 
 import exception.DuplicateEmailException;
-import exception.EmployeeNotFoundException;
+import exception.NotFoundException;
 import exception.ValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -23,14 +24,20 @@ public class RestExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    // a broken JSON body or a wrong type ("salary": "abc")
+    // a broken JSON body, a wrong type ("happenedOn": "yesterday") or an unknown type of an interaction
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException e) {
-        return body(HttpStatus.BAD_REQUEST, "Request body is not a valid employee JSON");
+        return body(HttpStatus.BAD_REQUEST, "Request body is not valid JSON for this request");
     }
 
-    @ExceptionHandler(EmployeeNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNotFound(EmployeeNotFoundException e) {
+    // 2026 (CRM): /contacts/abc - the id is not a number (Spring answered with the HTML error page of Tomcat)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return body(HttpStatus.BAD_REQUEST, e.getName() + " is not valid: " + e.getValue());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(NotFoundException e) {
         return body(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

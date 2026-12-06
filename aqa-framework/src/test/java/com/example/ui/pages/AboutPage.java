@@ -14,6 +14,7 @@ public class AboutPage {
     private final SelenideElement header = $("h2");
 
     public void checkHeader() {
-        header.shouldHave(text("О проекте Employee Manager"));
+        // 2026 (CRM): was "О проекте Employee Manager"
+        header.shouldHave(text("О проекте Personal CRM"));
     }
 }

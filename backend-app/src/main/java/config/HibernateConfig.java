@@ -82,6 +82,7 @@ public class HibernateConfig {
 
         // В какой папке лежат наши Entity (@Table)?
         // ВАЖНО: Убедись, что твоя Employee лежит именно в этом пакете!
+        // 2026 (CRM): now Contact and Interaction - both in "model"
         sessionFactory.setPackagesToScan("model");
 
         // Дополнительные настройки Hibernate
