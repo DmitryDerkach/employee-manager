@@ -45,18 +45,11 @@ class ContactControllerTest {
     }
 
     private static ContactRequest request(String firstName, String email, String... tags) {
-        ContactRequest request = new ContactRequest();
-        request.setFirstName(firstName);
-        request.setEmail(email);
-        request.setTags(Arrays.asList(tags));
-        return request;
+        return new ContactRequest(firstName, null, email, null, null, null, Arrays.asList(tags));
     }
 
     private static InteractionRequest entry(InteractionType type, String note) {
-        InteractionRequest request = new InteractionRequest();
-        request.setType(type);
-        request.setNote(note);
-        return request;
+        return new InteractionRequest(type, null, note);
     }
 
     @Test
@@ -160,45 +153,30 @@ class ContactControllerTest {
     }
 
     @Test
-    void interactionRequestCarriesItsFields() {
-        InteractionRequest request = entry(InteractionType.MEETING, "Coffee");
-        request.setHappenedOn(LocalDate.of(2026, 12, 1));
-
-        Interaction entity = request.toEntity();
+    void interactionRequestBecomesAnEntity() {
+        Interaction entity = new InteractionRequest(InteractionType.MEETING, LocalDate.of(2026, 12, 1), "Coffee")
+                .toEntity();
 
         assertEquals(InteractionType.MEETING, entity.getType());
         assertEquals(LocalDate.of(2026, 12, 1), entity.getHappenedOn());
         assertEquals("Coffee", entity.getNote());
-        assertNull(entity.getContact());
-        assertEquals(InteractionType.MEETING, request.getType());
-        assertEquals("Coffee", request.getNote());
-        assertEquals(LocalDate.of(2026, 12, 1), request.getHappenedOn());
+        assertNull(entity.getContact()); // the contact comes only from the address of the request
     }
 
     @Test
-    void contactRequestCarriesItsFields() {
-        ContactRequest request = request("Anna", "anna@example.com", "doctor");
-        request.setLastName("Smirnova");
-        request.setPhone("+375 29 111-22-33");
-        request.setOrganization("Clinic");
-        request.setNotes("Tuesdays");
+    void contactRequestBecomesAnEntity() {
+        Contact entity = new ContactRequest("Anna", "Smirnova", "anna@example.com", "+375 29 111-22-33", "Clinic",
+                "Tuesdays", Arrays.asList("doctor")).toEntity();
 
-        Contact entity = request.toEntity();
-
+        assertEquals("Anna", entity.getFirstName());
         assertEquals("Smirnova", entity.getLastName());
+        assertEquals("anna@example.com", entity.getEmail());
         assertEquals("+375 29 111-22-33", entity.getPhone());
         assertEquals("Clinic", entity.getOrganization());
         assertEquals("Tuesdays", entity.getNotes());
         assertTrue(entity.getTags().contains("doctor"));
-        assertEquals("Anna", request.getFirstName());
-        assertEquals("Smirnova", request.getLastName());
-        assertEquals("anna@example.com", request.getEmail());
-        assertEquals("+375 29 111-22-33", request.getPhone());
-        assertEquals("Clinic", request.getOrganization());
-        assertEquals("Tuesdays", request.getNotes());
-        assertEquals(Arrays.asList("doctor"), request.getTags());
 
-        request.setTags(null);
-        assertTrue(request.toEntity().getTags().isEmpty());
+        // no tags in the JSON - an empty set, not null
+        assertTrue(new ContactRequest("Anna", null, null, null, null, null, null).toEntity().getTags().isEmpty());
     }
 }
